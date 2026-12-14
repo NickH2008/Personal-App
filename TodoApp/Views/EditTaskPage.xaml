@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:TodoApp"
+             x:Class="TodoApp.TaskPage"
+             x:DataType="local:TodoItem"
+             Title="Opdracht">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20"
+                             Spacing="12">
+
+            <Grid ColumnDefinitions="Auto,*"
+                  ColumnSpacing="10">
+                <CheckBox IsChecked="{Binding IsDone}"
+                          VerticalOptions="Center" />
+                <Label Grid.Column="1"
+                       Text="{Binding Title}"
+                       FontSize="22"
+                       TextColor="{Binding TitleColor}"
+                       TextDecorations="{Binding Decorations}"
+                       VerticalOptions="Center" />
+            </Grid>
+
+            <!-- Deadline -->
+            <Label Text="Deadline"
+                   FontSize="18"
+                   FontAttributes="Bold" />
+
+            <Label Text="{Binding DeadlineText}"
+                   TextColor="{Binding DeadlineColor}" />
+
+            <Grid ColumnDefinitions="*,*,*,*"
+                  ColumnSpacing="8">
+                <Entry x:Name="MonthsEntry" Placeholder="mnd" Keyboard="Numeric" MaxLength="3" />
+                <Entry x:Name="DaysEntry" Grid.Column="1" Placeholder="dagen" Keyboard="Numeric" MaxLength="3" />
+                <Entry x:Name="HoursEntry" Grid.Column="2" Placeholder="uren" Keyboard="Numeric" MaxLength="3" />
+                <Entry x:Name="MinutesEntry" Grid.Column="3" Placeholder="min" Keyboard="Numeric" MaxLength="3" />
+            </Grid>
+
+            <Grid ColumnDefinitions="*,*"
+                  ColumnSpacing="8">
+                <Button Text="Deadline instellen"
+                        Clicked="OnSetDeadlineClicked" />
+                <Button Grid.Column="1"
+                        Text="Deadline wissen"
+                        Clicked="OnClearDeadlineClicked" />
+            </Grid>
+
+            <!-- Sub-opdrachten -->
+            <Label Text="Sub-opdrachten"
+                   FontSize="18"
+                   FontAttributes="Bold"
+                   Margin="0,10,0,0" />
+
+            <Grid ColumnDefinitions="*,Auto"
+                  ColumnSpacing="8">
+                <Entry x:Name="SubTaskEntry"
+                       Placeholder="Nieuwe sub-opdracht"
+                       ReturnType="Done"
+                       Completed="OnAddSubTaskClicked" />
+                <Button Grid.Column="1"
+                        Text="Toevoegen"
+                        Clicked="OnAddSubTaskClicked" />
+            </Grid>
+
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding SubTaskList}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="local:SubTask">
+                        <Grid ColumnDefinitions="Auto,*,40"
+                              ColumnSpacing="8"
+                              Padding="0,4">
+                            <CheckBox IsChecked="{Binding IsDone}"
+                                      VerticalOptions="Center" />
+                            <Label Grid.Column="1"
+                                   Text="{Binding Title}"
+                                   TextColor="{Binding TitleColor}"
+                                   TextDecorations="{Binding Decorations}"
+                                   VerticalOptions="Center" />
+                            <Button Grid.Column="2"
+                                    Text="✕"
+                                    Clicked="OnDeleteSubTaskClicked"
+                                    SemanticProperties.Description="Sub-opdracht verwijderen"
+                                    BackgroundColor="Transparent"
+                                    TextColor="Red"
+                                    Padding="0" />
+                        </Grid>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

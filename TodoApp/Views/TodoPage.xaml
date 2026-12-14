@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:TodoApp"
+             x:Class="TodoApp.TodoPage"
+             Title="To-do">
+
+    <ContentPage.Resources>
+        <!-- Zo ziet één taak eruit (open én afgerond) -->
+        <DataTemplate x:Key="TaskTemplate" x:DataType="local:TodoItem">
+            <Grid ColumnDefinitions="Auto,*,40,40,40"
+                  ColumnSpacing="4"
+                  Padding="0,4"
+                  BackgroundColor="Transparent">
+                <Grid.GestureRecognizers>
+                    <DropGestureRecognizer Drop="OnDropOnTask" />
+                </Grid.GestureRecognizers>
+
+                <CheckBox IsChecked="{Binding IsDone}"
+                          VerticalOptions="Center" />
+
+                <!-- Tikken opent de taak, ingedrukt houden sleept hem -->
+                <VerticalStackLayout Grid.Column="1"
+                                     VerticalOptions="Fill"
+                                     BackgroundColor="Transparent">
+                    <VerticalStackLayout.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnTaskTapped" />
+                        <DragGestureRecognizer DragStarting="OnDragStarting" />
+                    </VerticalStackLayout.GestureRecognizers>
+
+                    <Label Text="{Binding Title}"
+                           TextColor="{Binding TitleColor}"
+                           TextDecorations="{Binding Decorations}" />
+
+                    <Label Text="{Binding DeadlineText}"
+                           TextColor="{Binding DeadlineColor}"
+                           IsVisible="{Binding ShowDeadline}"
+                           FontSize="12" />
+
+                    <Label Text="{Binding SubTaskText}"
+                           IsVisible="{Binding HasSubTasks}"
+                           TextColor="Gray"
+                           FontSize="12" />
+                </VerticalStackLayout>
+
+                <Button Grid.Column="2"
+                        Text="▲"
+                        Clicked="OnTaskUpClicked"
+                        IsVisible="{Binding CanMoveUp}"
+                        SemanticProperties.Description="Taak omhoog"
+                        BackgroundColor="Transparent"
+                        TextColor="Gray"
+                        Padding="0" />
+
+                <Button Grid.Column="3"
+                        Text="▼"
+                        Clicked="OnTaskDownClicked"
+                        IsVisible="{Binding CanMoveDown}"
+                        SemanticProperties.Description="Taak omlaag"
+                        BackgroundColor="Transparent"
+                        TextColor="Gray"
+                        Padding="0" />
+
+                <Button Grid.Column="4"
+                        Text="✕"
+                        Clicked="OnDeleteClicked"
+                        SemanticProperties.Description="Taak verwijderen"
+                        BackgroundColor="Transparent"
+                        TextColor="Red"
+                        Padding="0" />
+            </Grid>
+        </DataTemplate>
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,*"
+          Padding="20"
+          RowSpacing="20">
+
+        <!-- Nieuwe taak invoeren -->
+        <VerticalStackLayout Spacing="10">
+            <Entry x:Name="NewTodoEntry"
+                   Placeholder="Wat moet je doen?"
+                   ReturnType="Done"
+                   Completed="OnAddClicked" />
+
+            <Grid ColumnDefinitions="*,Auto"
+                  ColumnSpacing="10">
+                <Picker x:Name="GroupPicker"
+                        Title="Kies een groep"
+                        ItemDisplayBinding="{Binding Name}" />
+
+                <Button Grid.Column="1"
+                        Text="Nieuwe groep"
+                        Clicked="OnNewGroupClicked" />
+            </Grid>
+
+            <Button Text="Taak toevoegen"
+                    Clicked="OnAddClicked" />
+        </VerticalStackLayout>
+
+        <!-- De groepen met hun taken -->
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout x:Name="GroupsLayout"
+                                 Spacing="20">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="local:TodoGroup">
+                        <VerticalStackLayout Spacing="5"
+                                             BackgroundColor="Transparent">
+                            <VerticalStackLayout.GestureRecognizers>
+                                <DropGestureRecognizer Drop="OnDropOnGroup" />
+                            </VerticalStackLayout.GestureRecognizers>
+
+                            <!-- Naam van de groep met knoppen -->
+                            <Grid ColumnDefinitions="*,40,40,40"
+                                  ColumnSpacing="4">
+                                <Label Text="{Binding Name}"
+                                       FontSize="20"
+                                       FontAttributes="Bold"
+                                       TextColor="White"
+                                       VerticalOptions="Fill"
+                                       VerticalTextAlignment="Center">
+                                    <Label.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnGroupTapped" />
+                                        <DragGestureRecognizer DragStarting="OnDragStarting" />
+                                    </Label.GestureRecognizers>
+                                </Label>
+
+                                <Button Grid.Column="1"
+                                        Text="▲"
+                                        Clicked="OnGroupUpClicked"
+                                        IsVisible="{Binding CanMoveUp}"
+                                        SemanticProperties.Description="Groep omhoog"
+                                        BackgroundColor="Transparent"
+                                        TextColor="Gray"
+                                        Padding="0" />
+
+                                <Button Grid.Column="2"
+                                        Text="▼"
+                                        Clicked="OnGroupDownClicked"
+                                        IsVisible="{Binding CanMoveDown}"
+                                        SemanticProperties.Description="Groep omlaag"
+                                        BackgroundColor="Transparent"
+                                        TextColor="Gray"
+                                        Padding="0" />
+
+                                <Button Grid.Column="3"
+                                        Text="✕"
+                                        Clicked="OnDeleteGroupClicked"
+                                        SemanticProperties.Description="Groep verwijderen"
+                                        BackgroundColor="Transparent"
+                                        TextColor="Red"
+                                        Padding="0" />
+                            </Grid>
+
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding OpenTasks}"
+                                                 BindableLayout.ItemTemplate="{StaticResource TaskTemplate}" />
+
+                            <!-- Open/dicht knop voor afgeronde taken -->
+                            <Button Text="{Binding DoneHeader}"
+                                    IsVisible="{Binding HasDoneTasks}"
+                                    Clicked="OnToggleDoneClicked"
+                                    BackgroundColor="Transparent"
+                                    TextColor="Gray"
+                                    HorizontalOptions="Start"
+                                    Padding="0" />
+
+                            <VerticalStackLayout IsVisible="{Binding IsExpanded}"
+                                                 BindableLayout.ItemsSource="{Binding DoneTasks}"
+                                                 BindableLayout.ItemTemplate="{StaticResource TaskTemplate}" />
+                        </VerticalStackLayout>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+
+</ContentPage>

@@ -4,11 +4,18 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:local="clr-namespace:TodoApp"
-    Title="TodoApp">
+    Title="TodoApp"
+    FlyoutBehavior="Flyout">
 
-    <ShellContent
-        Title="Home"
-        ContentTemplate="{DataTemplate local:MainPage}"
-        Route="MainPage" />
+    <!-- Elk FlyoutItem is een regel in het hamburgermenu -->
+    <FlyoutItem Title="Home">
+        <ShellContent ContentTemplate="{DataTemplate local:HomePage}"
+                      Route="HomePage" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="To-do app">
+        <ShellContent ContentTemplate="{DataTemplate local:TodoPage}"
+                      Route="TodoPage" />
+    </FlyoutItem>
 
 </Shell>
