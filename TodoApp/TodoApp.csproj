@@ -1,4 +1,4 @@
- 
+﻿ 
 <Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
@@ -14,7 +14,7 @@
 		<Nullable>enable</Nullable>
 		<MauiXamlInflator>SourceGen</MauiXamlInflator>
 
-		<ApplicationTitle>TodoApp</ApplicationTitle>
+		<ApplicationTitle>ToDoBuddy</ApplicationTitle>
 		<ApplicationId>com.companyname.todoapp</ApplicationId>
 
 		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
@@ -32,7 +32,8 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4" />
+		<PackageReference Include="Plugin.LocalNotification" Version="14.2.0" 		Condition="$(TargetFramework.Contains('-android')) Or $(TargetFramework.Contains('-ios'))" />
+		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#1E2A4A" />
 
 		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#512BD4" BaseSize="128,128" />
 
@@ -50,7 +51,22 @@
 	</ItemGroup>
 
 	<ItemGroup>
+	  <Compile Update="Views\EditTaskPage.xaml.cs">
+	    <DependentUpon>EditTaskPage.xaml</DependentUpon>
+	  </Compile>
+	  <Compile Update="Views\TasksViewPage.xaml.cs">
+	    <DependentUpon>TasksViewPage.xaml</DependentUpon>
+	  </Compile>
+	</ItemGroup>
+
+	<ItemGroup>
+	  <MauiXaml Update="Views\TasksViewPage.xaml">
+	    <Generator>MSBuild:Compile</Generator>
+	  </MauiXaml>
 	  <MauiXaml Update="Views\HomePage.xaml">
+	    <Generator>MSBuild:Compile</Generator>
+	  </MauiXaml>
+	  <MauiXaml Update="Views\EditTaskPage.xaml">
 	    <Generator>MSBuild:Compile</Generator>
 	  </MauiXaml>
 	  <MauiXaml Update="Views\TodoPage.xaml">

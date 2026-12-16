@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 
 namespace TodoApp
 {
@@ -11,7 +11,7 @@ namespace TodoApp
         private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
         // Zo ziet de bovenkant van het JSON-bestand eruit.
-        private class TodoData
+        private class SaveData
         {
             public List<TaskGroup> Groups { get; set; } = new();
         }
@@ -32,7 +32,7 @@ namespace TodoApp
                     return new List<TaskGroup> { new() { Name = "Algemeen", Tasks = tasks } };
                 }
 
-                return JsonSerializer.Deserialize<TodoData>(json)?.Groups ?? new();
+                return JsonSerializer.Deserialize<SaveData>(json)?.Groups ?? new();
             }
             catch (JsonException)
             {
@@ -44,7 +44,7 @@ namespace TodoApp
 
         public static void Save(IEnumerable<TaskGroup> groups)
         {
-            var data = new TodoData { Groups = groups.ToList() };
+            var data = new SaveData { Groups = groups.ToList() };
             File.WriteAllText(FilePath, JsonSerializer.Serialize(data, Options));
         }
     }

@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using Microsoft.Maui.Dispatching;
 
@@ -11,6 +11,9 @@ namespace TodoApp
 
         private static readonly IDispatcherTimer Timer;
 
+        // Volgend vrij taaknummer (nodig voor de meldingen).
+        private static int nextId;
+
         static TaskManager()
         {
             Groups = new ObservableCollection<TaskGroup>(JsonStorage.Load());
@@ -19,10 +22,24 @@ namespace TodoApp
             if (Groups.Count == 0)
                 Groups.Add(new TaskGroup { Name = "Algemeen" });
 
-            foreach (TaskItem item in Groups.SelectMany(g => g.Tasks))
-                Watch(item);
+            // Taken uit een ouder bestand hebben nog geen nummer.
+            nextId = Groups.SelectMany(g => g.Tasks).Select(t => t.Id).DefaultIfEmpty(0).Max() + 1;
 
-            UpdateGroupArrows();
+            bool assigned = false;
+
+            foreach (TaskItem item in Groups.SelectMany(g => g.Tasks))
+            {
+                if (item.Id == 0)
+                {
+                    item.Id = nextId++;
+                    assigned = true;
+                }
+
+                Watch(item);
+            }
+
+            if (assigned)
+                Save();
 
             // Elke paar seconden de aftelteksten en deadlines bijwerken.
             Timer = Application.Current!.Dispatcher.CreateTimer();
@@ -52,17 +69,17 @@ namespace TodoApp
         public static void AddGroup(TaskGroup group)
         {
             Groups.Add(group);
-            UpdateGroupArrows();
             Save();
         }
 
         public static void RemoveGroup(TaskGroup group)
         {
+            NotificationService.Cancel(group.Tasks);
+
             foreach (TaskItem item in group.Tasks)
                 Unwatch(item);
 
             Groups.Remove(group);
-            UpdateGroupArrows();
             Save();
         }
 
@@ -74,20 +91,14 @@ namespace TodoApp
                 return;
 
             Groups.Move(from, to);
-            UpdateGroupArrows();
             Save();
-        }
-
-        private static void UpdateGroupArrows()
-        {
-            for (int i = 0; i < Groups.Count; i++)
-                Groups[i].SetPosition(i, Groups.Count);
         }
 
         // ----- Taken -----
 
         public static void AddTask(TaskGroup group, TaskItem item)
         {
+            item.Id = nextId++;
             Watch(item);
             group.Tasks.Add(item);
             group.Refresh();
@@ -101,44 +112,46 @@ namespace TodoApp
             if (group == null)
                 return;
 
+            NotificationService.Cancel(new[] { item });
+
             Unwatch(item);
             group.Tasks.Remove(item);
             group.Refresh();
             Save();
         }
 
-        // Eén stap omhoog (-1) of omlaag (1) binnen open of afgeronde taken.
-        public static void StepTask(TaskItem item, int direction)
-        {
-            TaskGroup? group = GroupOf(item);
-
-            if (group == null)
-                return;
-
-            List<TaskItem> visible = item.IsDone ? group.DoneTasks : group.OpenTasks;
-            int to = visible.IndexOf(item) + direction;
-
-            if (to >= 0 && to < visible.Count)
-                MoveTask(item, group, group.Tasks.IndexOf(visible[to]));
-        }
-
-        // Verplaatst een taak naar een plek in dezelfde of een andere groep.
-        public static void MoveTask(TaskItem item, TaskGroup target, int index)
+        // Verplaatst een taak naar een andere groep. De plek bepaalt de deadline zelf.
+        public static void MoveTask(TaskItem item, TaskGroup target)
         {
             TaskGroup? source = GroupOf(item);
 
-            if (source == null)
+            if (source == null || source == target)
                 return;
 
             source.Tasks.Remove(item);
-            target.Tasks.Insert(Math.Clamp(index, 0, target.Tasks.Count), item);
+            target.Tasks.Add(item);
 
             source.Refresh();
-
-            if (source != target)
-                target.Refresh();
-
+            target.Refresh();
             Save();
+        }
+
+        // ----- Deadlines -----
+
+        public static void SetDeadline(TaskItem item, DateTime deadlineUtc)
+        {
+            item.SetDeadline(deadlineUtc);
+            GroupOf(item)?.Refresh();
+            Save();
+            NotificationService.Sync();
+        }
+
+        public static void ClearDeadline(TaskItem item)
+        {
+            item.ClearDeadline();
+            GroupOf(item)?.Refresh();
+            Save();
+            NotificationService.Sync();
         }
 
         // ----- Sub-opdrachten -----
@@ -183,6 +196,7 @@ namespace TodoApp
                 return;
 
             Save();
+            NotificationService.Sync();
 
             // Even wachten tot de checkbox klaar is, daarna de taak verplaatsen.
             Application.Current!.Dispatcher.Dispatch(() => GroupOf(item)?.Refresh());

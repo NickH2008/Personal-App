@@ -1,53 +1,14 @@
-﻿using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 
 namespace TodoApp
 {
-    // Basis voor objecten die het scherm laten weten dat er iets veranderd is.
-    public abstract class Observable : INotifyPropertyChanged
-    {
-        public event PropertyChangedEventHandler? PropertyChanged;
-
-        protected void Notify([CallerMemberName] string? name = null)
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
-        }
-    }
-
-    // Een sub-opdracht van een taak.
-    public class SubTask : Observable
-    {
-        private bool isDone;
-
-        public string Title { get; set; } = string.Empty;
-
-        public bool IsDone
-        {
-            get => isDone;
-            set
-            {
-                if (isDone == value)
-                    return;
-
-                isDone = value;
-                Notify();
-                Notify(nameof(TitleColor));
-                Notify(nameof(Decorations));
-            }
-        }
-
-        [JsonIgnore]
-        public Color TitleColor => IsDone ? Colors.LimeGreen : Colors.White;
-
-        [JsonIgnore]
-        public TextDecorations Decorations => IsDone ? TextDecorations.Strikethrough : TextDecorations.None;
-    }
-
     // Eén opdracht. Zo wordt hij ook in het JSON-bestand gezet.
     public class TaskItem : Observable
     {
         private bool isDone;
+
+        // Vast nummer van de taak, nodig om meldingen terug te vinden en te annuleren.
+        public int Id { get; set; }
 
         public string Title { get; set; } = string.Empty;
 
@@ -108,7 +69,9 @@ namespace TodoApp
                 TimeSpan left = Deadline.Value - DateTime.UtcNow;
                 int minutes = Math.Max(0, (int)Math.Ceiling(left.TotalMinutes));
 
-                return $"Nog {minutes / 1440}d {minutes / 60 % 24}u {minutes % 60}m";
+                string remaining = $"Nog {minutes / 1440}d {minutes / 60 % 24}u {minutes % 60}m";
+
+                return $"{remaining} · {Deadline.Value.ToLocalTime():dd-MM HH:mm}";
             }
         }
 
@@ -140,19 +103,11 @@ namespace TodoApp
         [JsonIgnore]
         public List<SubTask> SubTaskList => SubTasks.ToList();
 
-        // Worden door de groep gezet: mag het pijltje zichtbaar zijn?
-        [JsonIgnore]
-        public bool CanMoveUp { get; set; }
-
-        [JsonIgnore]
-        public bool CanMoveDown { get; set; }
-
-        public void SetDeadline(int months, int days, int hours, int minutes)
+        // Stelt een echt moment in (UTC). De tijd die dan nog over is, bepaalt de kleur.
+        public void SetDeadline(DateTime deadlineUtc)
         {
-            DateTime now = DateTime.UtcNow;
-
-            DeadlineStart = now;
-            Deadline = now.AddMonths(months).AddDays(days).AddHours(hours).AddMinutes(minutes);
+            DeadlineStart = DateTime.UtcNow;
+            Deadline = deadlineUtc;
 
             // Een verlopen taak gaat met een nieuwe deadline weer open.
             if (Expired)
@@ -209,10 +164,5 @@ namespace TodoApp
             Notify(nameof(SubTaskText));
         }
 
-        public void RefreshArrows()
-        {
-            Notify(nameof(CanMoveUp));
-            Notify(nameof(CanMoveDown));
-        }
     }
 }

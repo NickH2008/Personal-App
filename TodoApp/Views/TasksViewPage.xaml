@@ -2,8 +2,8 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:TodoApp"
-             x:Class="TodoApp.GroupPage"
-             x:DataType="local:TodoGroup"
+             x:Class="TodoApp.TasksViewPage"
+             x:DataType="local:TaskGroup"
              Title="{Binding Name}">
 
     <ScrollView>
@@ -20,7 +20,7 @@
             </BindableLayout.EmptyView>
 
             <BindableLayout.ItemTemplate>
-                <DataTemplate x:DataType="local:TodoItem">
+                <DataTemplate x:DataType="local:TaskItem">
                     <Border WidthRequest="150"
                             MinimumHeightRequest="110"
                             Margin="6"
@@ -31,7 +31,8 @@
                             <TapGestureRecognizer Tapped="OnTaskTapped" />
                         </Border.GestureRecognizers>
 
-                        <VerticalStackLayout Spacing="6">
+                        <VerticalStackLayout Spacing="2"
+                                             VerticalOptions="Center">
                             <Label Text="{Binding Title}"
                                    FontAttributes="Bold"
                                    TextColor="{Binding TitleColor}"

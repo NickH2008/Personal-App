@@ -1,19 +1,23 @@
-using TodoApp.Views;
-
 namespace TodoApp
 {
-    public partial class TodoPage : ContentPage
+    public partial class ToDoPage : ContentPage
     {
         // Wat er nu gesleept wordt: een taak of een groep.
         private object? dragged;
 
-        public TodoPage()
+        public ToDoPage()
         {
             InitializeComponent();
 
             BindableLayout.SetItemsSource(GroupsLayout, TaskManager.Groups);
             GroupPicker.ItemsSource = TaskManager.Groups;
             GroupPicker.SelectedIndex = 0;
+        }
+
+        protected override void OnAppearing()
+        {
+            base.OnAppearing();
+            _ = NotificationService.StartAsync();
         }
 
         // ----- Toevoegen -----
@@ -43,7 +47,7 @@ namespace TodoApp
 
         private async void OnAddClicked(object? sender, EventArgs e)
         {
-            string? title = NewTodoEntry.Text?.Trim();
+            string? title = NewTaskEntry.Text?.Trim();
 
             if (string.IsNullOrEmpty(title))
                 return;
@@ -56,7 +60,7 @@ namespace TodoApp
 
             TaskManager.AddTask(group, new TaskItem { Title = title });
 
-            NewTodoEntry.Text = string.Empty;
+            NewTaskEntry.Text = string.Empty;
             SemanticScreenReader.Announce($"{title} toegevoegd aan {group.Name}");
         }
 
@@ -71,13 +75,13 @@ namespace TodoApp
         private async void OnGroupTapped(object? sender, TappedEventArgs e)
         {
             if (ContextOf(sender) is TaskGroup group)
-                await Navigation.PushAsync(new GroupPage(group));
+                await Navigation.PushAsync(new TasksViewPage(group));
         }
 
         private async void OnTaskTapped(object? sender, TappedEventArgs e)
         {
             if (ContextOf(sender) is TaskItem item)
-                await Navigation.PushAsync(new TaskPage(item));
+                await Navigation.PushAsync(new EditTaskPage(item));
         }
 
         private void OnToggleDoneClicked(object? sender, EventArgs e)
@@ -113,30 +117,6 @@ namespace TodoApp
             GroupPicker.SelectedItem = selected == group ? TaskManager.Groups.FirstOrDefault() : selected;
         }
 
-        // ----- Pijltjes -----
-
-        private void OnGroupUpClicked(object? sender, EventArgs e) => StepGroup(sender, -1);
-
-        private void OnGroupDownClicked(object? sender, EventArgs e) => StepGroup(sender, 1);
-
-        private void OnTaskUpClicked(object? sender, EventArgs e)
-        {
-            if (sender is Button { BindingContext: TaskItem item })
-                TaskManager.StepTask(item, -1);
-        }
-
-        private void OnTaskDownClicked(object? sender, EventArgs e)
-        {
-            if (sender is Button { BindingContext: TaskItem item })
-                TaskManager.StepTask(item, 1);
-        }
-
-        private void StepGroup(object? sender, int direction)
-        {
-            if (sender is Button { BindingContext: TaskGroup group })
-                MoveGroup(group, TaskManager.Groups.IndexOf(group) + direction);
-        }
-
         private void MoveGroup(TaskGroup group, int to)
         {
             // Onthoud welke groep in de keuzelijst stond.
@@ -147,52 +127,76 @@ namespace TodoApp
 
         // ----- Slepen -----
 
+        private VisualElement? draggedView;
+
         private void OnDragStarting(object? sender, DragStartingEventArgs e)
         {
             dragged = ContextOf(sender);
+
+            // Het element dat je vasthoudt wordt doorzichtig, zodat je ziet wat je verplaatst.
+            draggedView = (sender as GestureRecognizer)?.Parent as VisualElement;
+
+            if (draggedView != null)
+                draggedView.Opacity = 0.4;
         }
 
-        // Losgelaten op een taak: de gesleepte taak komt op die plek.
-        private void OnDropOnTask(object? sender, DropEventArgs e)
+        // Klaar met slepen (ook als je loslaat op een plek waar het niet mag).
+        private void OnDropCompleted(object? sender, DropCompletedEventArgs e)
         {
-            if (ContextOf(sender) is not TaskItem target)
-                return;
+            if (draggedView != null)
+                draggedView.Opacity = 1;
 
-            TaskGroup? group = TaskManager.GroupOf(target);
-
-            if (group != null)
-                Drop(group, target);
+            draggedView = null;
         }
 
-        // Losgelaten op een groep: de taak komt onderaan in die groep.
+        // Boven een groep: licht de groep op als je hier kunt loslaten.
+        private void OnDragOverGroup(object? sender, DragEventArgs e)
+        {
+            if (ContextOf(sender) is TaskGroup target && CanDropOn(target))
+                Highlight(sender, true);
+        }
+
+        private void OnDragLeaveGroup(object? sender, DragEventArgs e)
+        {
+            Highlight(sender, false);
+        }
+
+        // Een taak mag naar een andere groep, een groep mag naar de plek van een andere groep.
+        private bool CanDropOn(TaskGroup target) => dragged switch
+        {
+            TaskGroup group => group != target,
+            TaskItem item => TaskManager.GroupOf(item) != target,
+            _ => false
+        };
+
+        private static void Highlight(object? sender, bool on)
+        {
+            if ((sender as GestureRecognizer)?.Parent is VisualElement view)
+                view.BackgroundColor = on ? Colors.DodgerBlue.WithAlpha(0.25f) : Colors.Transparent;
+        }
+
         private void OnDropOnGroup(object? sender, DropEventArgs e)
         {
-            if (ContextOf(sender) is TaskGroup group)
-                Drop(group, null);
-        }
+            Highlight(sender, false);
 
-        private void Drop(TaskGroup group, TaskItem? target)
-        {
+            if (ContextOf(sender) is not TaskGroup group)
+                return;
+
             object? source = dragged;
 
             // Meteen leegmaken, zodat een drop maar één keer wordt verwerkt.
             dragged = null;
 
-            if (source == null || source == target)
+            if (source == null)
                 return;
 
             // Pas verplaatsen als het slepen helemaal klaar is.
             Dispatcher.Dispatch(() =>
             {
                 if (source is TaskGroup moved)
-                {
                     MoveGroup(moved, TaskManager.Groups.IndexOf(group));
-                }
                 else if (source is TaskItem item)
-                {
-                    int index = target == null ? group.Tasks.Count : group.Tasks.IndexOf(target);
-                    TaskManager.MoveTask(item, group, index);
-                }
+                    TaskManager.MoveTask(item, group);
             });
         }
     }

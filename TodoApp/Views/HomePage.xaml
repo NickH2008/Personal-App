@@ -13,7 +13,7 @@
                    SemanticProperties.HeadingLevel="Level1" />
 
             <Button Text="To-do app"
-                    Clicked="OnTodoClicked" />
+                    Clicked="OnToDoClicked" />
 
             <!-- Zet hier later knoppen voor nieuwe pagina's -->
         </VerticalStackLayout>

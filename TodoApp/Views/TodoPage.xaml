@@ -2,30 +2,28 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:TodoApp"
-             x:Class="TodoApp.TodoPage"
+             x:Class="TodoApp.ToDoPage"
              Title="To-do">
 
     <ContentPage.Resources>
         <!-- Zo ziet één taak eruit (open én afgerond) -->
-        <DataTemplate x:Key="TaskTemplate" x:DataType="local:TodoItem">
-            <Grid ColumnDefinitions="Auto,*,40,40,40"
+        <DataTemplate x:Key="TaskTemplate" x:DataType="local:TaskItem">
+            <Grid ColumnDefinitions="Auto,*,40"
                   ColumnSpacing="4"
-                  Padding="0,4"
-                  BackgroundColor="Transparent">
-                <Grid.GestureRecognizers>
-                    <DropGestureRecognizer Drop="OnDropOnTask" />
-                </Grid.GestureRecognizers>
+                  Padding="0,4">
 
                 <CheckBox IsChecked="{Binding IsDone}"
                           VerticalOptions="Center" />
 
-                <!-- Tikken opent de taak, ingedrukt houden sleept hem -->
+                <!-- Tikken opent de taak, ingedrukt houden sleept hem naar een andere groep.
+                     Zonder deadline of sub-opdrachten staat de titel mooi in het midden. -->
                 <VerticalStackLayout Grid.Column="1"
-                                     VerticalOptions="Fill"
+                                     VerticalOptions="Center"
                                      BackgroundColor="Transparent">
                     <VerticalStackLayout.GestureRecognizers>
                         <TapGestureRecognizer Tapped="OnTaskTapped" />
-                        <DragGestureRecognizer DragStarting="OnDragStarting" />
+                        <DragGestureRecognizer DragStarting="OnDragStarting"
+                                               DropCompleted="OnDropCompleted" />
                     </VerticalStackLayout.GestureRecognizers>
 
                     <Label Text="{Binding Title}"
@@ -44,24 +42,6 @@
                 </VerticalStackLayout>
 
                 <Button Grid.Column="2"
-                        Text="▲"
-                        Clicked="OnTaskUpClicked"
-                        IsVisible="{Binding CanMoveUp}"
-                        SemanticProperties.Description="Taak omhoog"
-                        BackgroundColor="Transparent"
-                        TextColor="Gray"
-                        Padding="0" />
-
-                <Button Grid.Column="3"
-                        Text="▼"
-                        Clicked="OnTaskDownClicked"
-                        IsVisible="{Binding CanMoveDown}"
-                        SemanticProperties.Description="Taak omlaag"
-                        BackgroundColor="Transparent"
-                        TextColor="Gray"
-                        Padding="0" />
-
-                <Button Grid.Column="4"
                         Text="✕"
                         Clicked="OnDeleteClicked"
                         SemanticProperties.Description="Taak verwijderen"
@@ -78,7 +58,7 @@
 
         <!-- Nieuwe taak invoeren -->
         <VerticalStackLayout Spacing="10">
-            <Entry x:Name="NewTodoEntry"
+            <Entry x:Name="NewTaskEntry"
                    Placeholder="Wat moet je doen?"
                    ReturnType="Done"
                    Completed="OnAddClicked" />
@@ -103,15 +83,17 @@
             <VerticalStackLayout x:Name="GroupsLayout"
                                  Spacing="20">
                 <BindableLayout.ItemTemplate>
-                    <DataTemplate x:DataType="local:TodoGroup">
+                    <DataTemplate x:DataType="local:TaskGroup">
                         <VerticalStackLayout Spacing="5"
                                              BackgroundColor="Transparent">
                             <VerticalStackLayout.GestureRecognizers>
-                                <DropGestureRecognizer Drop="OnDropOnGroup" />
+                                <DropGestureRecognizer DragOver="OnDragOverGroup"
+                                                       DragLeave="OnDragLeaveGroup"
+                                                       Drop="OnDropOnGroup" />
                             </VerticalStackLayout.GestureRecognizers>
 
-                            <!-- Naam van de groep met knoppen -->
-                            <Grid ColumnDefinitions="*,40,40,40"
+                            <!-- Naam van de groep: tikken opent hem, ingedrukt houden sleept hem -->
+                            <Grid ColumnDefinitions="*,40"
                                   ColumnSpacing="4">
                                 <Label Text="{Binding Name}"
                                        FontSize="20"
@@ -121,29 +103,12 @@
                                        VerticalTextAlignment="Center">
                                     <Label.GestureRecognizers>
                                         <TapGestureRecognizer Tapped="OnGroupTapped" />
-                                        <DragGestureRecognizer DragStarting="OnDragStarting" />
+                                        <DragGestureRecognizer DragStarting="OnDragStarting"
+                                                               DropCompleted="OnDropCompleted" />
                                     </Label.GestureRecognizers>
                                 </Label>
 
                                 <Button Grid.Column="1"
-                                        Text="▲"
-                                        Clicked="OnGroupUpClicked"
-                                        IsVisible="{Binding CanMoveUp}"
-                                        SemanticProperties.Description="Groep omhoog"
-                                        BackgroundColor="Transparent"
-                                        TextColor="Gray"
-                                        Padding="0" />
-
-                                <Button Grid.Column="2"
-                                        Text="▼"
-                                        Clicked="OnGroupDownClicked"
-                                        IsVisible="{Binding CanMoveDown}"
-                                        SemanticProperties.Description="Groep omlaag"
-                                        BackgroundColor="Transparent"
-                                        TextColor="Gray"
-                                        Padding="0" />
-
-                                <Button Grid.Column="3"
                                         Text="✕"
                                         Clicked="OnDeleteGroupClicked"
                                         SemanticProperties.Description="Groep verwijderen"

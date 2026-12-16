@@ -1,4 +1,7 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
+#if ANDROID || IOS
+using Plugin.LocalNotification;
+#endif
 
 namespace TodoApp
 {
@@ -14,6 +17,10 @@ namespace TodoApp
                     fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
                     fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
                 });
+
+#if ANDROID || IOS
+            builder.UseLocalNotification();
+#endif
 
 #if DEBUG
     		builder.Logging.AddDebug();

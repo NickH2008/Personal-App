@@ -1,45 +1,57 @@
 namespace TodoApp
 {
-    public partial class TaskPage : ContentPage
+    public partial class EditTaskPage : ContentPage
     {
         private readonly TaskItem item;
 
-        public TaskPage(TaskItem item)
+        public EditTaskPage(TaskItem item)
         {
             InitializeComponent();
 
             this.item = item;
             BindingContext = item;
+
+            // Begin bij de huidige deadline, of anders over een uur.
+            DateTime start = item.Deadline is { } deadline && !item.Expired
+                ? deadline.ToLocalTime()
+                : DateTime.Now.AddHours(1);
+
+            DeadlineDatePicker.MinimumDate = start.Date < DateTime.Today ? start.Date : DateTime.Today;
+            DeadlineDatePicker.Date = start.Date;
+            DeadlineTimePicker.Time = new TimeSpan(start.Hour, start.Minute, 0);
+        }
+
+        // De pickers geven in nieuwere MAUI-versies een nullable waarde, vandaar deze omweg.
+        private static DateTime ReadDate(DatePicker picker)
+        {
+            object? value = picker.Date;
+            return value is DateTime date ? date.Date : DateTime.Today;
+        }
+
+        private static TimeSpan ReadTime(TimePicker picker)
+        {
+            object? value = picker.Time;
+            return value is TimeSpan time ? time : TimeSpan.Zero;
         }
 
         private async void OnSetDeadlineClicked(object? sender, EventArgs e)
         {
-            int months = Read(MonthsEntry);
-            int days = Read(DaysEntry);
-            int hours = Read(HoursEntry);
-            int minutes = Read(MinutesEntry);
+            // Datum en tijd van het apparaat, daarna omgezet naar UTC voor het opslaan.
+            DateTime chosen = ReadDate(DeadlineDatePicker) + ReadTime(DeadlineTimePicker);
 
-            if (months + days + hours + minutes == 0)
+            if (chosen <= DateTime.Now)
             {
-                await DisplayAlertAsync("Geen tijd", "Vul in hoeveel tijd je hebt.", "OK");
+                await DisplayAlertAsync("Te vroeg", "Kies een moment in de toekomst.", "OK");
                 return;
             }
 
-            item.SetDeadline(months, days, hours, minutes);
-            TaskManager.Save();
-
-            MonthsEntry.Text = DaysEntry.Text = HoursEntry.Text = MinutesEntry.Text = string.Empty;
+            TaskManager.SetDeadline(item, chosen.ToUniversalTime());
         }
 
         private void OnClearDeadlineClicked(object? sender, EventArgs e)
         {
-            item.ClearDeadline();
-            TaskManager.Save();
+            TaskManager.ClearDeadline(item);
         }
-
-        // Leeg of ongeldig telt als 0.
-        private static int Read(Entry entry) =>
-            int.TryParse(entry.Text, out int value) && value > 0 ? value : 0;
 
         private void OnAddSubTaskClicked(object? sender, EventArgs e)
         {

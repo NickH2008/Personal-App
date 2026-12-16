@@ -7,9 +7,16 @@ namespace TodoApp
             InitializeComponent();
         }
 
-        private async void OnTodoClicked(object? sender, EventArgs e)
+        // Vraagt bij de eerste keer om toestemming voor meldingen.
+        protected override void OnAppearing()
         {
-            await Shell.Current.GoToAsync("//TodoPage");
+            base.OnAppearing();
+            _ = NotificationService.StartAsync();
+        }
+
+        private async void OnToDoClicked(object? sender, EventArgs e)
+        {
+            await Shell.Current.GoToAsync("//ToDoPage");
         }
     }
 }
